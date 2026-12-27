@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: claude-open-research
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: ACCESS_KEY
+        sync: false
+      - key: BRAVE_API_KEY
+        sync: false
