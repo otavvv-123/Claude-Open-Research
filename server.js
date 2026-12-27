@@ -20,7 +20,7 @@ function resultText(data) {
 }
 
 function buildServer() {
-const server = new McpServer({ name: "claude-open-research", version: "2.0.0" });
+const server = new McpServer({ name: "claude-open-research", version: "2.1.0" });
 
 server.tool(
   "search_public_figure_images",
@@ -81,10 +81,17 @@ server.tool(
       action: "query", format: "json", generator: "search", gsrsearch: `filetype:bitmap ${person}`,
       gsrnamespace: "6", gsrlimit: String(count), prop: "imageinfo", iiprop: "url|extmetadata", iiurlwidth: "640"
     });
-    const res = await fetch(`https://commons.wikimedia.org/w/api.php?${params}`, { signal: AbortSignal.timeout(15000), headers: { "User-Agent": "ClaudeOpenResearchMCP/2.0 (documentary research)" } });
-    if (!res.ok) throw new Error(`Wikimedia Commons retornou HTTP ${res.status}`);
-    const data = await res.json();
-    const pages = Object.values(data.query?.pages || {});
+    // o Wikimedia pede um User-Agent com contato, e às vezes devolve o erro dentro de uma resposta 200
+    let data;
+    for (let attempt = 1; ; attempt++) {
+      const res = await fetch(`https://commons.wikimedia.org/w/api.php?${params}`, { signal: AbortSignal.timeout(15000), headers: { "Accept": "application/json", "User-Agent": "ClaudeOpenResearchMCP/2.1 (https://github.com/otavvv-123/claude-open-research)" } });
+      data = res.ok ? await res.json() : null;
+      const problem = !res.ok ? `HTTP ${res.status}` : data.error?.code;
+      if (!problem) break;
+      if (attempt === 3) throw new Error(`O Wikimedia Commons recusou a busca (${problem}). Tente de novo em alguns minutos.`);
+      await new Promise((r) => setTimeout(r, 1500 * attempt));
+    }
+    const pages = Object.values(data.query?.pages || {}).sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
     const results = pages.map((p) => {
       const info = p.imageinfo?.[0] || {};
       const meta = info.extmetadata || {};
