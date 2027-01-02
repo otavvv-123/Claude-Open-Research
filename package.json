@@ -1,6 +1,6 @@
 {
   "name": "claude-open-research",
-  "version": "2.0.0",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
   "description": "Servidor MCP remoto para pesquisa de fontes, notícias e imagens com licença.",
